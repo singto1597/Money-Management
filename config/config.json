@@ -28,6 +28,15 @@
         {"variableName": "account_id", "variableType": "INTEGER"},
         {"variableName": "transfer_group_id", "variableType": "INTEGER"}
       ]
+    },
+    {
+      "tableName": "WealthHistory",
+      "columns": [
+        {"variableName": "record_date", "variableType": "TEXT PRIMARY KEY"}, 
+        {"variableName": "total_assets", "variableType": "REAL"},
+        {"variableName": "total_liabilities", "variableType": "REAL"},
+        {"variableName": "net_worth", "variableType": "REAL"}
+      ]
     }
   ],
 

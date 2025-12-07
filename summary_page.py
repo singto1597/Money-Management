@@ -206,6 +206,49 @@ class MonthlyBarGraphFrame(ctk.CTkFrame):
         canvas.draw()
         canvas.get_tk_widget().pack(fill="both", expand=True)
 
+class WealthTrendGraphFrame(ctk.CTkFrame):
+    def __init__(self, master, **kwargs):
+        super().__init__(master, **kwargs)
+        ctk.CTkLabel(self, text=f"ภาพรวมของเงิน", font=("Arial", 18, "bold")).pack(pady=10)
+
+        self.chart_container = ctk.CTkFrame(self, fg_color="transparent")
+        self.chart_container.pack(fill="both", expand=True, padx=10, pady=10)
+        self.reload_chart()
+
+    def reload_chart(self):
+        for widget in self.chart_container.winfo_children():
+            widget.destroy()
+        plt.close('all')
+        data = db_func.getWealthHistoryData()
+        
+        if not data:
+            return
+
+        dates = [row['record_date'] for row in data]
+        values = [row['net_worth'] for row in data]
+        
+        # สร้างกราฟเส้น
+        fig, ax = plt.subplots(figsize=(6, 4))
+        
+        # พล็อตกราฟเส้น สีเขียวหุ้น (Green)
+        ax.plot(dates, values, marker='o', linestyle='-', color='#00C853', linewidth=2)
+        
+        # ระบายสีใต้กราฟ (ให้ดูสวยแบบ App หุ้น)
+        ax.fill_between(dates, values, color='#00C853', alpha=0.1)
+        
+        ax.set_title("แนวโน้มความมั่งคั่ง (Net Worth Trend)", fontname=thai_font_name, fontsize=14)
+        ax.grid(axis='y', linestyle='--', alpha=0.5)
+        
+        # หมุนวันที่แกน X ให้สวยงาม
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        
+        canvas = FigureCanvasTkAgg(fig, master=self.chart_container)
+        canvas.draw()
+        canvas.get_tk_widget().pack(fill="both", expand=True)
+
+
+
 class SummaryPage(ctk.CTkTabview):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
@@ -213,6 +256,7 @@ class SummaryPage(ctk.CTkTabview):
         self.add("ยอดเงินกระเป๋า")
         self.add("ภาพรวม (Pie)")
         self.add("รายเดือน (Bar)")
+        self.add("การเติบโต")
 
         self.pie_frame = StatsGraphFrame(self.tab("ภาพรวม (Pie)"))
         self.pie_frame.pack(fill="both", expand=True)
@@ -222,6 +266,9 @@ class SummaryPage(ctk.CTkTabview):
 
         self.balance_frame = AccountsSummaryFrame(self.tab("ยอดเงินกระเป๋า"))
         self.balance_frame.pack(fill="both", expand=True)
+
+        self.balance_graph_frame = WealthTrendGraphFrame(self.tab("การเติบโต"))
+        self.balance_graph_frame.pack(fill="both", expand=True)
         
         self.configure(command=self.on_tab_change)
 
@@ -230,6 +277,7 @@ class SummaryPage(ctk.CTkTabview):
         self.pie_frame.reload_chart()
         self.bar_frame.reload_chart()
         self.balance_frame.reload_data()
+        self.balance_graph_frame.reload_chart()
 
     def on_tab_change(self):
         tab = self.get()
@@ -237,5 +285,7 @@ class SummaryPage(ctk.CTkTabview):
             self.pie_frame.reload_chart()
         elif tab == "รายเดือน (Bar)":
             self.bar_frame.reload_chart()
-        else:
+        elif tab == "ยอดเงินกระเป๋า":
             self.balance_frame.reload_data()
+        elif tab == "การเติบโต":
+            self.balance_graph_frame.reload_chart()

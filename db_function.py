@@ -236,3 +236,52 @@ def getAllAccountBalances():
     """ดึงข้อมูลบัญชีและยอดเงินล่าสุด"""
     accounts = db.getDB("Accounts")
     return accounts
+def recordDailyWealth():
+    """คำนวณและบันทึกความมั่งคั่งประจำวัน"""
+    conn = db.connectToDatabase()
+    cursor = conn.cursor()
+    
+    try:
+        # 1. คำนวณยอดเงินรวมปัจจุบัน
+        # ดึง Account ทั้งหมดมาคำนวณ
+        cursor.execute("SELECT account_type, account_balance FROM Accounts")
+        accounts = cursor.fetchall()
+        
+        assets = 0
+        liabilities = 0
+        
+        for acc in accounts:
+            bal = acc['account_balance']
+            atype = acc['account_type']
+            
+            # กลุ่มสินทรัพย์
+            if atype in ['cash', 'bank', 'saving', 'receivable', 'asset']:
+                assets += bal
+            # กลุ่มหนี้สิน (ปกติยอดเป็นลบ แต่เราจะเก็บค่าสัมบูรณ์ไว้คำนวณ)
+            elif atype == 'payable':
+                liabilities += abs(bal) 
+        
+        net_worth = assets - liabilities # สูตรความมั่งคั่ง
+        
+        today_str = datetime.now().strftime('%Y-%m-%d')
+
+        # 2. บันทึกลง DB (Insert หรือ Replace ทับของเดิมในวันเดียวกัน)
+        cursor.execute("""
+            INSERT OR REPLACE INTO WealthHistory (record_date, total_assets, total_liabilities, net_worth)
+            VALUES (?, ?, ?, ?)
+        """, (today_str, assets, liabilities, net_worth))
+        
+        conn.commit()
+        # print(f"Auto-recorded wealth for {today_str}: {net_worth}")
+
+    except Exception as e:
+        print(f"Wealth Record Error: {e}")
+    finally:
+        conn.close()
+
+def getWealthHistoryData():
+    """ดึงข้อมูลไปวาดกราฟ"""
+    conn = db.connectToDatabase()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM WealthHistory ORDER BY record_date ASC") 
+    return cursor.fetchall()
