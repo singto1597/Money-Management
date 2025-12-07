@@ -43,6 +43,7 @@ class PaymentRow(ctk.CTkFrame):
         # ปุ่มลบแถวนี้ (เผื่อกดผิด)
         self.btn_del = ctk.CTkButton(self, text="X", width=30, fg_color="red", command=self.destroy_row)
         self.btn_del.grid(row=0, column=2, padx=5, pady=5)
+        self.update_account_map(account_map)
     def destroy_row(self):
         self.destroy()
     def get_data(self):
@@ -56,6 +57,16 @@ class PaymentRow(ctk.CTkFrame):
             
         acc_id = self.account_map.get(acc_name)
         return acc_name, acc_id, amount
+    def update_account_map(self, new_map):
+        self.account_map = new_map
+        self.acc_combo.configure(values=list(new_map.keys()))
+
+        current_val = self.acc_combo.get()
+        if current_val not in new_map:
+            if new_map:
+                self.acc_combo.set(list(new_map.keys())[0])
+            else:
+                self.acc_combo.set("")
 class TransactionFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
@@ -188,6 +199,9 @@ class TransactionFrame(ctk.CTkFrame):
         
         raw_expense = db.getDB("Categories", condition="category_type = ?", conditionValues=("expense",))
         self.expense_map = { row["category_name"]: row["category_id"] for row in raw_expense }
+        for widget in self.payments_container.winfo_children():
+            if isinstance(widget, PaymentRow):
+                widget.update_account_map(self.accounts_map)
 class TransferFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
@@ -305,6 +319,8 @@ class TransferFrame(ctk.CTkFrame):
         
         self.update_from_account_balance(self.combo_from.get())
         self.update_to_account_balance(self.combo_to.get())
+        self.combo_from.configure(values=acc_names)
+        self.combo_to.configure(values=acc_names)
 class AddPage(ctk.CTkTabview): 
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
