@@ -1,6 +1,7 @@
 import customtkinter as ctk
 import db
 import db_function as db_func
+import utils
 
 class DebtPage(ctk.CTkFrame):
     def __init__(self, master, on_settle_callback=None, **kwargs):
@@ -72,6 +73,8 @@ class DebtPage(ctk.CTkFrame):
 
         self.total_rec_label.configure(text=f"รวมยอดที่ต้องได้คืน: {total_rec:,.2f} บาท")
         self.total_pay_label.configure(text=f"รวมยอดหนี้สินคงค้าง: {total_pay:,.2f} บาท")
+        utils.enable_scroll(self.receivable_list, self.receivable_list)
+        utils.enable_scroll(self.payable_list, self.payable_list)
 
     def create_card(self, parent, name, balance, type):
         card = ctk.CTkFrame(parent)

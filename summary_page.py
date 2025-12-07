@@ -7,7 +7,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import platform
 import matplotlib.font_manager as fm
 from datetime import datetime, timedelta
-
+import utils
 def get_thai_font():
     """ค้นหาฟอนต์ภาษาไทยที่ใช้ได้ในเครื่อง"""
     system_os = platform.system()
@@ -128,6 +128,7 @@ class AccountsSummaryFrame(ctk.CTkFrame):
             ctk.CTkLabel(card, text=f"{balance:,.2f} บาท", font=("Arial", 16, "bold"), text_color=bal_color).pack(side="right", padx=15, pady=10)
 
         self.lbl_total_wealth.configure(text=f"รวมทรัพย์สินทั้งหมด: {total_wealth:,.2f} บาท")
+        utils.enable_scroll(self.scroll_frame, self.scroll_frame)
 
 class MonthlyBarGraphFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):

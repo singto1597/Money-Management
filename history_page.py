@@ -2,7 +2,7 @@ import customtkinter as ctk
 import db
 import db_function as db_func
 from datetime import datetime, timedelta
-
+import utils
 class allHistoryTable(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
@@ -129,6 +129,7 @@ class allHistoryTable(ctk.CTkFrame):
         for i in range(len(transactions), len(self.cache_widgets)):
             for widget in self.cache_widgets[i]:
                 widget.grid_remove()
+        utils.enable_scroll(self.table_frame, self.table_frame)
     def delete_item(self, t_id, account_name, amount, type):
         self.accounts_map_balance = { row["account_name"]: row["account_balance"] for row in db.getDB("Accounts") }
         print(f"Deleting transaction {t_id}")
@@ -293,6 +294,7 @@ class accountHistoryTable(ctk.CTkFrame):
         for i in range(len(transactions), len(self.cache_widgets)):
             for widget in self.cache_widgets[i]:
                 widget.grid_remove()
+        utils.enable_scroll(self.table_frame, self.table_frame)
     def delete_item(self, t_id, account_name, amount, type):
         self.accounts_map_balance = { row["account_name"]: row["account_balance"] for row in db.getDB("Accounts") }
         print(f"Deleting transaction {t_id}")
