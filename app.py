@@ -2,7 +2,7 @@ import sys
 import customtkinter as ctk
 import webbrowser
 # import db
-# import db_function as db_func
+import db_function as db_func
 import add_page
 import history_page
 import edit_page
@@ -142,6 +142,7 @@ if __name__ == "__main__":
     print("Checking Database...")
     try:
         initial_db.initializeApp() 
+        db_func.recordDailyWealth()
         print("Database initialized successfully.")
     except Exception as e:
         print(f"Database init error: {e}")
