@@ -2,6 +2,7 @@ import customtkinter as ctk
 from tkinter import messagebox
 import db
 import db_function as db_func
+import utils
 
 # --- Frame ย่อยสำหรับจัดการ "บัญชี" (Accounts) ---
 class ManageAccountsFrame(ctk.CTkFrame):
@@ -53,7 +54,7 @@ class ManageAccountsFrame(ctk.CTkFrame):
             # ปุ่มลบ
             ctk.CTkButton(row, text="ลบ", width=50, fg_color="red", 
                           command=lambda n=acc['account_name']: self.delete_account(n)).pack(side="right", padx=5)
-
+            utils.enable_scroll(self.scroll_frame, self.scroll_frame)
     def add_account(self):
         name = self.entry_name.get()
         acc_type = self.combo_type.get()
@@ -130,7 +131,7 @@ class ManageCategoriesFrame(ctk.CTkFrame):
 
             ctk.CTkButton(row, text="ลบ", width=50, fg_color="gray", hover_color="red",
                           command=lambda n=cat['category_name']: self.delete_category(n)).pack(side="right", padx=5)
-
+            utils.enable_scroll(self.scroll_frame, self.scroll_frame)
     def add_category(self):
         name = self.entry_name.get()
         cat_type = self.seg_type.get()
