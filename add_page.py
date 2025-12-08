@@ -28,22 +28,44 @@ class PaymentRow(ctk.CTkFrame):
     def __init__(self, master, account_map, default_amount="", **kwargs):
         super().__init__(master, **kwargs)
         self.account_map = account_map
-        self.grid_columnconfigure(1, weight=1)
+    
+        self.all_accounts_data = db.getDB("Accounts") 
+        self.account_types = list(set([acc['account_type'] for acc in self.all_accounts_data]))
+        self.account_types.sort()
 
-        # Dropdown เลือกบัญชี (รวมทุกบัญชี ทั้งสดและแบงก์)
+        self.grid_columnconfigure(2, weight=1)
+
+        # 1. Dropdown เลือกประเภท (Type Filter)
+        self.type_combo = ctk.CTkComboBox(self, width=100, values=["All"] + self.account_types, 
+                                          command=self.filter_accounts)
+        self.type_combo.set("All")
+        self.type_combo.grid(row=0, column=0, padx=5, pady=5)
+
+        # 2. Dropdown เลือกบัญชี (Account Selection)
         self.acc_combo = ctk.CTkComboBox(self, values=list(account_map.keys()))
-        self.acc_combo.grid(row=0, column=0, padx=5, pady=5, sticky="ew")
+        self.acc_combo.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
 
-        # ช่องกรอกเงิน
+        # 3. ช่องกรอกเงิน
         self.amount_entry = ctk.CTkEntry(self, placeholder_text="0.00", width=100)
         if default_amount:
             self.amount_entry.insert(0, str(default_amount))
-        self.amount_entry.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
+        self.amount_entry.grid(row=0, column=2, padx=5, pady=5, sticky="ew")
 
-        # ปุ่มลบแถวนี้ (เผื่อกดผิด)
+        # 4. ปุ่มลบ
         self.btn_del = ctk.CTkButton(self, text="X", width=30, fg_color="red", command=self.destroy_row)
-        self.btn_del.grid(row=0, column=2, padx=5, pady=5)
-        self.update_account_map(account_map)
+        self.btn_del.grid(row=0, column=3, padx=5, pady=5)
+    def filter_accounts(self, selected_type):
+        """ฟังก์ชันกรองรายชื่อบัญชีเมื่อเลือกประเภท"""
+        if selected_type == "All":
+            filtered_names = list(self.account_map.keys())
+        else:
+            filtered_names = [acc['account_name'] for acc in self.all_accounts_data if acc['account_type'] == selected_type]
+        
+        self.acc_combo.configure(values=filtered_names)
+        if filtered_names:
+            self.acc_combo.set(filtered_names[0])
+        else:
+            self.acc_combo.set("")
     def destroy_row(self):
         self.destroy()
     def get_data(self):
@@ -58,15 +80,15 @@ class PaymentRow(ctk.CTkFrame):
         acc_id = self.account_map.get(acc_name)
         return acc_name, acc_id, amount
     def update_account_map(self, new_map):
+        """อัปเดตข้อมูลเมื่อมีการเพิ่มบัญชีใหม่"""
         self.account_map = new_map
+        self.all_accounts_data = db.getDB("Accounts") 
+        self.account_types = list(set([acc['account_type'] for acc in self.all_accounts_data]))
+        self.account_types.sort()
+        self.type_combo.configure(values=["All"] + self.account_types)
+        
+        self.type_combo.set("All")
         self.acc_combo.configure(values=list(new_map.keys()))
-
-        current_val = self.acc_combo.get()
-        if current_val not in new_map:
-            if new_map:
-                self.acc_combo.set(list(new_map.keys())[0])
-            else:
-                self.acc_combo.set("")
 class TransactionFrame(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
@@ -208,9 +230,10 @@ class TransferFrame(ctk.CTkFrame):
         apply_date_entry_style()
         self.accounts_map = {row["account_name"]: row["account_id"] for row in db.getDB("Accounts")}
         self.accounts_map_balance = { row["account_name"]: row["account_balance"] for row in db.getDB("Accounts") }
-        acc_names = list(self.accounts_map.keys())
+        # acc_names = list(self.accounts_map.keys())
+        self.all_accounts_data = db.getDB("Accounts")
 
-        self.grid_columnconfigure(1, weight=1)
+        self.grid_columnconfigure(2, weight=1)
 
         # --- แถว 0: วันที่ (Date Picker) ---
         self.lbl_date = ctk.CTkLabel(self, text="วันที่:")
@@ -233,22 +256,32 @@ class TransferFrame(ctk.CTkFrame):
         self.date_entry.grid(row=0, column=1, padx=20, pady=10, sticky="w")
 
         # --- แถว 1: จากกระเป๋า ---
-        self.lbl_from = ctk.CTkLabel(self, text="จากกระเป๋า:")
-        self.combo_from = ctk.CTkComboBox(self, values=acc_names, command=self.update_from_account_balance)
-        self.lbl_from_balance = ctk.CTkLabel(master=self, text="...")
+        ctk.CTkLabel(self, text="จากกระเป๋า:").grid(row=1, column=0, padx=20, pady=10, sticky="e")
         
-        self.lbl_from.grid(row=1, column=0, padx=20, pady=10, sticky="e")
-        self.combo_from.grid(row=1, column=1, padx=20, pady=10, sticky="ew")
-        self.lbl_from_balance.grid(row=2, column=1, padx=20, pady=0, sticky="w")
+        # Filter From
+        self.filter_from = ctk.CTkComboBox(self, width=100, values=["All"], command=self.on_filter_from)
+        self.filter_from.grid(row=1, column=1, padx=5, pady=10)
+        
+        # Account From
+        self.combo_from = ctk.CTkComboBox(self, values=[], command=self.update_from_account_balance)
+        self.combo_from.grid(row=1, column=2, padx=5, pady=10, sticky="ew")
+        
+        self.lbl_from_balance = ctk.CTkLabel(master=self, text="...")
+        self.lbl_from_balance.grid(row=2, column=2, padx=20, pady=0, sticky="w")
 
         # --- แถว 3: ไปกระเป๋า ---
-        self.lbl_to = ctk.CTkLabel(self, text="ไปกระเป๋า:")
-        self.combo_to = ctk.CTkComboBox(self, values=acc_names, command=self.update_to_account_balance)
+        ctk.CTkLabel(self, text="ไปกระเป๋า:").grid(row=3, column=0, padx=20, pady=10, sticky="e")
+        
+        # Filter To
+        self.filter_to = ctk.CTkComboBox(self, width=100, values=["All"], command=self.on_filter_to)
+        self.filter_to.grid(row=3, column=1, padx=5, pady=10)
+        
+        # Account To
+        self.combo_to = ctk.CTkComboBox(self, values=[], command=self.update_to_account_balance)
+        self.combo_to.grid(row=3, column=2, padx=5, pady=10, sticky="ew")
+        
         self.lbl_to_balance = ctk.CTkLabel(master=self, text="...")
-
-        self.lbl_to.grid(row=3, column=0, padx=20, pady=10, sticky="e")
-        self.combo_to.grid(row=3, column=1, padx=20, pady=10, sticky="ew")
-        self.lbl_to_balance.grid(row=4, column=1, padx=20, pady=0, sticky="w")
+        self.lbl_to_balance.grid(row=4, column=2, padx=20, pady=0, sticky="w")
 
         # --- แถว 5: จำนวนเงิน ---
         self.lbl_amt = ctk.CTkLabel(self, text="จำนวนเงิน:")
@@ -262,17 +295,37 @@ class TransferFrame(ctk.CTkFrame):
         self.btn_submit.grid(row=6, column=0, columnspan=2, padx=20, pady=20, sticky="ew")
         
         self.update_view()
+    def on_filter_from(self, type_name):
+        self.filter_account_combo(type_name, self.combo_from)
+        self.update_from_account_balance(self.combo_from.get()) # อัปเดตยอดเงินด้วย
 
+    def on_filter_to(self, type_name):
+        self.filter_account_combo(type_name, self.combo_to)
+        self.update_to_account_balance(self.combo_to.get())
+    def filter_account_combo(self, type_name, combo_widget):
+        if type_name == "All":
+            filtered = list(self.accounts_map.keys())
+        else:
+            filtered = [acc['account_name'] for acc in self.all_accounts_data if acc['account_type'] == type_name]
+        
+        combo_widget.configure(values=filtered)
+        if filtered: combo_widget.set(filtered[0])
+        else: combo_widget.set("")
     def set_transfer_data(self, from_acc, to_acc, amount):
         """ฟังก์ชันสำหรับรับค่าจากหน้า Settle มากรอกให้อัตโนมัติ"""
         self.update_view()
-        
-        if from_acc: self.combo_from.set(from_acc)
-        if to_acc: self.combo_to.set(to_acc)
-        
+        self.update_view()
+        if from_acc: 
+            self.filter_from.set("All") # รีเซ็ตกรองเป็น All เพื่อให้หาเจอแน่ๆ
+            self.on_filter_from("All")
+            self.combo_from.set(from_acc)
+        if to_acc: 
+            self.filter_to.set("All")
+            self.on_filter_to("All")
+            self.combo_to.set(to_acc)
+
         self.entry_amt.delete(0, "end")
         if amount: self.entry_amt.insert(0, str(amount))
-        
         self.update_from_account_balance(from_acc)
         self.update_to_account_balance(to_acc)
 
@@ -307,20 +360,35 @@ class TransferFrame(ctk.CTkFrame):
         self.to_balance = self.accounts_map_balance.get(choise, 0)
         self.lbl_to_balance.configure(text=f"มีจำนวนเงิน {self.to_balance}")
     def reload_from_db(self):
-        self.accounts_map = {row["account_name"]: row["account_id"] for row in db.getDB("Accounts")}
-        self.accounts_map_balance = { row["account_name"]: row["account_balance"] for row in db.getDB("Accounts") }
+        # โหลดข้อมูลใหม่ทั้งหมด
+        self.all_accounts_data = db.getDB("Accounts")
+        self.accounts_map = {row["account_name"]: row["account_id"] for row in self.all_accounts_data}
+        self.accounts_map_balance = {row["account_name"]: row["account_balance"] for row in self.all_accounts_data}
+        
+        # อัปเดตตัวกรองประเภท
+        types = list(set([acc['account_type'] for acc in self.all_accounts_data]))
+        types.sort()
+        types = ["All"] + types
+        
+        # ตั้งค่าตัวกรองใหม่ (แต่พยายามคงค่าเดิมที่เลือกไว้ถ้ามี)
+        current_filter_from = self.filter_from.get()
+        current_filter_to = self.filter_to.get()
+        
+        self.filter_from.configure(values=types)
+        self.filter_to.configure(values=types)
+        
+        if current_filter_from not in types: self.filter_from.set("All")
+        if current_filter_to not in types: self.filter_to.set("All")
     def update_view(self):
         """เรียกเมื่อสลับมาหน้าโอนเงิน"""
         self.reload_from_db()
         
-        acc_names = list(self.accounts_map.keys())
-        self.combo_from.configure(values=acc_names)
-        self.combo_to.configure(values=acc_names)
+        # รีเฟรชลิสต์บัญชีตามตัวกรองปัจจุบัน
+        self.on_filter_from(self.filter_from.get())
+        self.on_filter_to(self.filter_to.get())
         
         self.update_from_account_balance(self.combo_from.get())
         self.update_to_account_balance(self.combo_to.get())
-        self.combo_from.configure(values=acc_names)
-        self.combo_to.configure(values=acc_names)
 class AddPage(ctk.CTkTabview): 
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
