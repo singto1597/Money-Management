@@ -117,6 +117,7 @@ class MoneyApp(ctk.CTk):
         print("Closing App...")
         
         try:
+            db_func.recordDailyWealth()
             if hasattr(self, 'summary_page'):
                 import matplotlib.pyplot as plt
                 plt.close('all')
