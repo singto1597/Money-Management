@@ -292,7 +292,7 @@ class TransferFrame(ctk.CTkFrame):
 
         # --- ปุ่ม ---
         self.btn_submit = ctk.CTkButton(self, text="ยืนยันการโอน", command=self.submit_transfer, fg_color="orange")
-        self.btn_submit.grid(row=6, column=0, columnspan=2, padx=20, pady=20, sticky="ew")
+        self.btn_submit.grid(row=6, column=0, columnspan=3, padx=20, pady=20, sticky="ew")
         
         self.update_view()
     def on_filter_from(self, type_name):
